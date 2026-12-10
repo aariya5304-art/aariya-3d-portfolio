@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Database, Github, Linkedin, Mail, Menu, X, Sparkles, Globe2, Layers3, Terminal, Download, ExternalLink, MapPin, GraduationCap } from 'lucide-react';
+import { ArrowDown, ArrowDownRight, ArrowUpRight, Code2, Database, Mail, Menu, X, Sparkles, Layers3, Terminal, ExternalLink, MapPin } from 'lucide-react';
 import { profile } from './data/profile';
-import { projects } from './data/projects';
+import HeroScene from './components/HeroScene.jsx';
+import HeroBuddy from './components/HeroBuddy.jsx';
+import InteractiveExperience from './components/InteractiveExperience.jsx';
+import RobotCompanions from './components/RobotCompanions.jsx';
+import AboutExperience from './components/AboutExperience.jsx';
+import SkillsUniverse from './components/SkillsUniverse.jsx';
 import './App.css';
+import './styles/interactions.css';
+import './styles/section-experience.css';
 
 const skills = [
   { n: '01', title: 'Frontend Development', text: 'Building responsive and user-friendly web interfaces with HTML, CSS, JavaScript, React.js and modern frontend tools.', icon: Code2, tags: ['HTML', 'CSS', 'JavaScript', 'React'] },
@@ -20,16 +27,196 @@ const portfolioProjects = [
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scroll, setScroll] = useState(0);
+  const [arrangeMode, setArrangeMode] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScroll(window.scrollY);
-    window.addEventListener('scroll', onScroll, { passive: true });
     const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('in-view'); }), { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
-    return () => { window.removeEventListener('scroll', onScroll); observer.disconnect(); };
+    document.querySelectorAll('.reveal').forEach((element, index) => {
+      element.style.setProperty('--reveal-delay', `${(index % 4) * 65}ms`);
+      observer.observe(element);
+    });
+    return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main) return undefined;
+    const targets = main.querySelectorAll('h1,h2,h3,h4,p,a,span,strong,small,button,img,.about-profile-card,.skill-category-card');
+    targets.forEach((target) => target.setAttribute('data-mouse-target', ''));
+
+    let activeTarget = null;
+    let activeCard = null;
+    let activeProfileCard = null;
+    let activeMagneticText = null;
+    let activeHero = null;
+    const clearPointerEffects = () => {
+      activeTarget?.classList.remove('mouse-hover');
+      activeTarget?.style.removeProperty('--mouse-rotate-x');
+      activeTarget?.style.removeProperty('--mouse-rotate-y');
+      activeCard?.classList.remove('is-tilting');
+      activeCard?.style.removeProperty('--card-tilt-x');
+      activeCard?.style.removeProperty('--card-tilt-y');
+      activeCard?.style.removeProperty('--pointer-x');
+      activeCard?.style.removeProperty('--pointer-y');
+      activeProfileCard?.classList.remove('is-tilting');
+      activeProfileCard?.style.removeProperty('--profile-tilt-x');
+      activeProfileCard?.style.removeProperty('--profile-tilt-y');
+      activeProfileCard?.style.removeProperty('--pointer-x');
+      activeProfileCard?.style.removeProperty('--pointer-y');
+      activeMagneticText?.style.removeProperty('--magnetic-x');
+      activeMagneticText?.style.removeProperty('--magnetic-y');
+      activeHero?.style.removeProperty('--parallax-x');
+      activeHero?.style.removeProperty('--parallax-y');
+      activeTarget = null;
+      activeCard = null;
+      activeProfileCard = null;
+      activeMagneticText = null;
+      activeHero = null;
+    };
+    const onPointerMove = (event) => {
+      if (event.pointerType && event.pointerType !== 'mouse') return;
+      const eventTarget = event.target instanceof Element ? event.target : null;
+      const target = eventTarget?.closest('[data-mouse-target]') ?? null;
+      if (target !== activeTarget) {
+        activeTarget?.classList.remove('mouse-hover');
+        activeTarget?.style.removeProperty('--mouse-rotate-x');
+        activeTarget?.style.removeProperty('--mouse-rotate-y');
+        activeTarget = target;
+        activeTarget?.classList.add('mouse-hover');
+      }
+      if (target instanceof HTMLImageElement) {
+        const bounds = target.getBoundingClientRect();
+        const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+        target.style.setProperty('--mouse-rotate-x', `${-vertical * 9}deg`);
+        target.style.setProperty('--mouse-rotate-y', `${horizontal * 9}deg`);
+      }
+
+      const magneticText = eventTarget?.closest('.magnetic-text') ?? null;
+      if (magneticText !== activeMagneticText) {
+        activeMagneticText?.style.removeProperty('--magnetic-x');
+        activeMagneticText?.style.removeProperty('--magnetic-y');
+        activeMagneticText = magneticText;
+      }
+      if (magneticText) {
+        const bounds = magneticText.getBoundingClientRect();
+        const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+        magneticText.style.setProperty('--magnetic-x', `${horizontal * 5}px`);
+        magneticText.style.setProperty('--magnetic-y', `${vertical * 4}px`);
+      }
+
+      const hero = eventTarget?.closest('.hero') ?? null;
+      if (hero !== activeHero) {
+        activeHero?.style.removeProperty('--parallax-x');
+        activeHero?.style.removeProperty('--parallax-y');
+        activeHero = hero;
+      }
+      if (hero) {
+        const bounds = hero.getBoundingClientRect();
+        const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+        hero.style.setProperty('--parallax-x', `${horizontal * -12}px`);
+        hero.style.setProperty('--parallax-y', `${vertical * -9}px`);
+      }
+
+      const card = eventTarget?.closest('.project-card,.skill-category-card') ?? null;
+      if (card !== activeCard) {
+        activeCard?.classList.remove('is-tilting');
+        activeCard?.style.removeProperty('--card-tilt-x');
+        activeCard?.style.removeProperty('--card-tilt-y');
+        activeCard = card;
+        activeCard?.classList.add('is-tilting');
+      }
+      if (card) {
+        const bounds = card.getBoundingClientRect();
+        const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+        card.style.setProperty('--card-tilt-x', `${-vertical * 5}deg`);
+        card.style.setProperty('--card-tilt-y', `${horizontal * 5}deg`);
+        card.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`);
+        card.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`);
+      }
+
+      const profileCard = eventTarget?.closest('.about-profile-card') ?? null;
+      if (profileCard !== activeProfileCard) {
+        activeProfileCard?.classList.remove('is-tilting');
+        activeProfileCard?.style.removeProperty('--profile-tilt-x');
+        activeProfileCard?.style.removeProperty('--profile-tilt-y');
+        activeProfileCard = profileCard;
+        activeProfileCard?.classList.add('is-tilting');
+      }
+      if (profileCard) {
+        const bounds = profileCard.getBoundingClientRect();
+        const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+        profileCard.style.setProperty('--profile-tilt-x', `${-vertical * 4}deg`);
+        profileCard.style.setProperty('--profile-tilt-y', `${horizontal * 5}deg`);
+        profileCard.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`);
+        profileCard.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`);
+      }
+    };
+
+    main.addEventListener('pointermove', onPointerMove);
+    main.addEventListener('pointerleave', clearPointerEffects);
+    return () => {
+      main.removeEventListener('pointermove', onPointerMove);
+      main.removeEventListener('pointerleave', clearPointerEffects);
+      clearPointerEffects();
+      targets.forEach((target) => target.removeAttribute('data-mouse-target'));
+    };
+  }, []);
+  useEffect(() => {
+    if (!arrangeMode) return undefined;
+    const main = document.querySelector('main');
+    if (!main) return undefined;
+
+    const targets = main.querySelectorAll('h1,h2,h3,h4,p,img,.hero-art,.hero-sticker,.float-chip,.skill-item,.project-card,.section-kicker,.skills-foot,.footer');
+    targets.forEach((target) => {
+      target.setAttribute('data-arrange-target', '');
+      if (target instanceof HTMLImageElement) target.draggable = false;
+    });
+
+    let activeDrag = null;
+    const onPointerDown = (event) => {
+      if (event.button !== 0 || event.target.closest('a,button,canvas,.arrange-controls')) return;
+      const target = event.target.closest('[data-arrange-target]');
+      if (!target) return;
+      const [x = 0, y = 0] = target.style.translate.split(' ').map((value) => Number.parseFloat(value) || 0);
+      activeDrag = { target, startX: event.clientX, startY: event.clientY, x, y };
+      target.classList.add('is-dragging');
+      event.preventDefault();
+    };
+    const onPointerMove = (event) => {
+      if (!activeDrag) return;
+      const { target, startX, startY, x, y } = activeDrag;
+      target.style.translate = `${x + event.clientX - startX}px ${y + event.clientY - startY}px`;
+    };
+    const onPointerUp = () => {
+      activeDrag?.target.classList.remove('is-dragging');
+      activeDrag = null;
+    };
+
+    main.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      main.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      targets.forEach((target) => {
+        target.removeAttribute('data-arrange-target');
+        target.classList.remove('is-dragging');
+      });
+    };
+  }, [arrangeMode]);
+
+  const resetArrangement = () => {
+    document.querySelectorAll('[data-arrange-target]').forEach((target) => target.style.removeProperty('translate'));
+  };
   const closeMenu = () => setMenuOpen(false);
-  return <main>
+  return <>
+  <main data-arrange-mode={arrangeMode ? 'true' : 'false'}>
     <header className="nav-wrap">
       <a className="brand" href="#home" onClick={closeMenu}>A<span>.</span>M</a>
       <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
@@ -45,12 +232,14 @@ function App() {
       <div className="hero-content">
         <div className="hero-copy">
           <p className="eyebrow">HELLO, WORLD! I'M</p>
-          <h1> AARIYA <em>M</em><span className="hero-star">✳</span></h1>
+          <h1 className="magnetic-text" aria-label="Aariya M"><span className="hero-name" aria-hidden="true">{'AARIYA'.split('').map((letter, index) => <span className="hero-letter" style={{ '--letter-index': index }} key={`${letter}-${index}`}>{letter}</span>)}</span> <em>M</em><span className="hero-star" aria-hidden="true">✳</span></h1>
           <div className="hero-role"><span className="role-line"/> CSE STUDENT <b>·</b> ASPIRING FULL-STACK DEVELOPER</div>
           <p className="hero-description">I turn ideas into thoughtful digital experiences — exploring the web, building useful things, and learning something new every day.</p>
           <div className="hero-actions"><a className="button button-light" href="#projects">EXPLORE MY WORK <ArrowUpRight size={17}/></a><a className="text-link" href="#about">MORE ABOUT ME <ArrowDownRight size={16}/></a></div>
         </div>
         <div className="hero-art">
+          <HeroBuddy />
+          <HeroScene />
           <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
           <div className="portrait-frame"><img src={profile.photo} alt="Aariya M"/><div className="portrait-shade"/><span className="portrait-index">AM — 2026</span></div>
           <div className="float-chip chip-code"><Code2 size={17}/><span>BUILD<br/>& CREATE</span></div>
@@ -63,23 +252,12 @@ function App() {
 
     <section className="marquee-section" aria-label="Areas of interest"><div className="marquee-row"><div className="marquee-track">{Array.from({length: 2}, (_,i)=><span key={i}>WEB DEVELOPMENT <b>✳</b> CREATIVE CODING <b>✳</b> DIGITAL EXPERIENCES <b>✳</b> BUILDING FOR THE WEB <b>✳</b></span>)}</div></div><div className="marquee-row muted"><div className="marquee-track reverse">{Array.from({length: 2}, (_,i)=><span key={i}>FRONTEND <b>✳</b> BACKEND <b>✳</b> DATABASES <b>✳</b> CONTINUOUS LEARNING <b>✳</b></span>)}</div></div></section>
 
-    <section className="about-section section-pad" id="about">
-      <div className="section-kicker reveal"><span>01 — A LITTLE INTRO</span><span>GET TO KNOW ME</span></div>
-      <div className="about-grid"><div className="about-heading reveal"><p className="eyebrow dark-eyebrow">WHO'S BEHIND THE CODE?</p><h2>ABOUT<br/><em>ME</em><span className="heading-dot">.</span></h2><div className="about-asterisk">✳</div></div>
-        <div className="about-copy reveal"><p className="about-lead">Curious by nature.<br/><span>Developer in progress.</span></p><p>Hi, I'm Aariya M, a Computer Science and Engineering student at Anna University. I'm interested in web development and modern software technologies, and I enjoy creating responsive websites and practical applications.</p><p>Through academic and personal projects, I'm exploring frontend and backend development, databases, and full-stack workflows. My goal is to keep improving, collaborate with others, and build useful digital solutions that solve real-world problems.</p><div className="about-meta"><div><small>EDUCATION</small><strong><GraduationCap size={16}/> CSE · CLASS OF 2028</strong></div><div><small>ACADEMIC SCORE</small><strong>7.65 <small>CGPA</small></strong></div><div><small>LOCATION</small><strong><MapPin size={15}/> TAMIL NADU, INDIA</strong></div></div><a className="underlined-link" href="https://github.com/aariya5304-art" target="_blank" rel="noreferrer">MORE ON GITHUB <ArrowUpRight size={16}/></a></div>
-      </div>
-    </section>
-
-    <section className="skills-section section-pad" id="skills">
-      <div className="section-kicker reveal"><span>02 — WHAT I WORK WITH</span><span>MY TOOLKIT</span></div>
-      <div className="skills-heading reveal"><h2>MY <em>SKILLS</em><span>.</span></h2><p>A growing toolkit, built one project<br/>and one experiment at a time.</p></div>
-      <div className="skill-list">{skills.map(({n,title,text,icon:Icon,tags})=><article className="skill-item reveal" key={n}><span className="skill-number">{n}</span><div className="skill-icon"><Icon size={22}/></div><div className="skill-main"><h3>{title}</h3><p>{text}</p><div className="skill-tags">{tags.map(tag=><span key={tag}>{tag}</span>)}</div></div><ArrowUpRight className="skill-arrow" size={21}/></article>)}</div>
-      <div className="skills-foot"><span>ALWAYS LEARNING. ALWAYS BUILDING.</span><span>✳</span></div>
-    </section>
+    <AboutExperience profile={profile} projects={portfolioProjects} />
+    <SkillsUniverse projects={portfolioProjects} skills={skills} />
 
     <section className="projects-section section-pad" id="projects">
       <div className="section-kicker reveal"><span>03 — SELECTED WORK</span><span>IDEAS INTO REALITY</span></div>
-      <div className="projects-heading reveal"><h2>THINGS I'VE<br/><em>BUILT</em><span>.</span></h2><p>A selection of projects that reflect<br/>what I'm learning and creating.</p></div>
+      <div className="projects-heading reveal"><h2 className="magnetic-text">THINGS I'VE<br/><em>BUILT</em><span>.</span></h2><p>A selection of projects that reflect<br/>what I'm learning and creating.</p></div>
       <div className="project-stack">{portfolioProjects.map((project)=><article className="project-card reveal" key={project.id}><div className={`project-visual ${project.visual}`}>
         {project.visual === 'farm' && <><div className="visual-top"><span>FARMLINK / MARKETPLACE</span><span>01—03</span></div><div className="farm-window"><div className="window-bar"><i/><i/><i/><span>farmLink.app</span></div><div className="farm-content"><div><small>FRESH FROM THE FARM</small><strong>Good food.<br/>Fair trade.</strong><span>Connecting farms to your table.</span><b>EXPLORE MARKETPLACE ↗</b></div><div className="farm-orb">✳<small>GROW<br/>TOGETHER</small></div></div></div><div className="visual-caption">DIRECT FARM-TO-BUYER CONNECTION</div></>}
         {project.visual === 'carbon' && <><div className="visual-top"><span>CLIMATE / DATA LAB</span><span>02—03</span></div><div className="carbon-ui"><div className="carbon-label">URBAN MOBILITY <b>LIVE DATA CONCEPT</b></div><div className="carbon-number">CO₂<span> INSIGHTS</span></div><div className="carbon-chart"><div className="chart-grid"/>{[32,53,42,68,48,80,61,92,70,100,74,86].map((v,i)=><i key={i} style={{height:`${v}%`}}/>)}</div><div className="carbon-bottom"><span>TRANSPORT EMISSIONS</span><span>DATA → IMPACT → ACTION</span></div></div><div className="visual-caption">PREDICTING A MORE SUSTAINABLE TOMORROW</div></>}
@@ -87,8 +265,15 @@ function App() {
       </div><div className="project-info"><div className="project-meta"><span>{project.id} / {project.type}</span><span>{project.label}</span></div><h3>{project.name}</h3><h4>{project.subtitle}</h4><p>{project.description}</p><div className="project-tags">{project.stack.map(t=><span key={t}>{t}</span>)}</div><div className="project-link-row">{project.url ? <a href={project.url} target="_blank" rel="noreferrer">{project.id === '03' ? 'VISIT PORTFOLIO' : 'VIEW SOURCE CODE'} <ArrowUpRight size={16}/></a> : <span className="coming-soon">IN DEVELOPMENT <span>↗</span></span>}<span className="project-index">PROJECT {project.id}</span></div></div></article>)}</div>
     </section>
 
-    <section className="contact-section section-pad" id="contact"><div className="contact-topline"><span>04 — HAVE A PROJECT IN MIND?</span><span>LET'S CONNECT</span></div><div className="contact-main"><p className="eyebrow">GOT AN IDEA? I'M ALL EARS.</p><h2>LET'S MAKE<br/><em>IT HAPPEN</em><span>.</span></h2><a className="contact-circle" href="mailto:aariya5304@gmail.com" aria-label="Email Aariya"><ArrowUpRight size={38}/></a></div><div className="contact-bottom"><a className="email-link" href="mailto:aariya5304@gmail.com"><Mail size={18}/> AARIYA5304@GMAIL.COM</a><div className="social-links"><a href="https://github.com/aariya5304-art" target="_blank" rel="noreferrer"><Github size={17}/> GITHUB <ArrowUpRight size={13}/></a><a href="https://www.linkedin.com/in/aariya-m-b77127409" target="_blank" rel="noreferrer"><Linkedin size={17}/> LINKEDIN <ArrowUpRight size={13}/></a></div></div></section>
+    <section className="contact-section section-pad" id="contact"><div className="contact-topline"><span>04 — HAVE A PROJECT IN MIND?</span><span>LET'S CONNECT</span></div><div className="contact-main"><p className="eyebrow">GOT AN IDEA? I'M ALL EARS.</p><h2 className="magnetic-text">LET'S MAKE<br/><em>IT HAPPEN</em><span>.</span></h2><a className="contact-circle" href="mailto:aariya5304@gmail.com" aria-label="Email Aariya"><ArrowUpRight size={38}/></a></div><div className="contact-bottom"><a className="email-link" href="mailto:aariya5304@gmail.com"><Mail size={18}/> AARIYA5304@GMAIL.COM</a><div className="social-links"><a href="https://github.com/aariya5304-art" target="_blank" rel="noreferrer"><Code2 size={17}/> GITHUB <ArrowUpRight size={13}/></a><a href="https://www.linkedin.com/in/aariya-m-b77127409" target="_blank" rel="noreferrer"><ExternalLink size={17}/> LINKEDIN <ArrowUpRight size={13}/></a></div></div></section>
     <footer className="footer"><a className="brand" href="#home">A<span>.</span>M</a><span>DESIGNED & BUILT WITH CURIOSITY.</span><a href="#home">BACK TO TOP ↑</a><span>© 2026 AARIYA M</span></footer>
-  </main>;
+    <div className="arrange-controls" role="group" aria-label="Layout controls">
+      {arrangeMode && <button type="button" onClick={resetArrangement}>RESET</button>}
+      <button type="button" aria-pressed={arrangeMode} onClick={() => setArrangeMode((active) => !active)}>{arrangeMode ? 'DONE' : 'ARRANGE'}</button>
+    </div>
+  </main>
+  <InteractiveExperience />
+  <RobotCompanions />
+  </>;
 }
 export default App;
