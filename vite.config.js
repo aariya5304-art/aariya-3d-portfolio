@@ -3,6 +3,6 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/aariya-3d-portfolio/',
+  base: '/',
   plugins: [react(), tailwindcss()],
 });
